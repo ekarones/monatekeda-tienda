@@ -8,8 +8,10 @@ import { NotFound } from './components/States'
 import './index.css'
 import { AboutPage } from './pages/AboutPage'
 import { CartPage } from './pages/CartPage'
+import { ComplaintsPage } from './pages/ComplaintsPage'
 import { ContactPage } from './pages/ContactPage'
 import { HomePage } from './pages/HomePage'
+import { PrivacyPage, ReturnsPage, TermsPage } from './pages/LegalPages'
 import { LookupPage } from './pages/LookupPage'
 import { ProductsPage } from './pages/ProductsPage'
 
@@ -53,6 +55,10 @@ const router = createBrowserRouter([
           { path: '/carrito', element: <CartPage /> },
           { path: '/nosotros', element: <AboutPage /> },
           { path: '/contacto', element: <ContactPage /> },
+          { path: '/libro-de-reclamaciones', element: <ComplaintsPage /> },
+          { path: '/terminos-y-condiciones', element: <TermsPage /> },
+          { path: '/politica-de-privacidad', element: <PrivacyPage /> },
+          { path: '/cambios-y-devoluciones', element: <ReturnsPage /> },
           { path: '*', element: <NotFound /> },
         ],
       },

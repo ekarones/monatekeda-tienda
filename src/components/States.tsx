@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { config } from '../config'
 import { errorMessage } from '../lib/errors'
+import { usePageMeta } from '../lib/usePageMeta'
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
@@ -18,18 +19,28 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   )
 }
 
-export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
+export function EmptyState({
+  title,
+  children,
+  heading: Heading = 'h2',
+}: {
+  title: string
+  children?: React.ReactNode
+  /** h1 cuando el estado vacío es toda la página (p. ej. 404) */
+  heading?: 'h1' | 'h2'
+}) {
   return (
     <div className="mx-auto max-w-md py-16 text-center">
-      <h2 className="text-lg font-semibold text-stone-800">{title}</h2>
+      <Heading className="text-lg font-semibold text-stone-800">{title}</Heading>
       {children && <div className="mt-2 text-stone-500">{children}</div>}
     </div>
   )
 }
 
 export function NotFound({ title = 'Página no encontrada' }: { title?: string }) {
+  usePageMeta(title)
   return (
-    <EmptyState title={title}>
+    <EmptyState title={title} heading="h1">
       <p>Lo que buscas no existe o ya no está disponible.</p>
       <Link to="/" className="mt-6 inline-block rounded-full bg-brand-700 px-5 py-2 font-medium text-white">
         Volver al inicio

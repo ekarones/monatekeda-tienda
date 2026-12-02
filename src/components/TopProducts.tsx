@@ -1,7 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { storeApi } from '../api/store'
+import { useAvailablePool } from '../api/store'
 import type { ProductSummary } from '../api/types'
 import { cleanName, formatPriceRange } from '../lib/format'
 import { useCart } from '../store/cart'
@@ -18,36 +17,31 @@ const EXCLUDED_CATEGORY = /llaver|im[aá]n|peruaniz|amulet|souvenir|posa|\btela\
 
 /**
  * Fuente de los "Top productos".
- * TEMPORAL: mientras no exista un endpoint de ranking en la API, toma piezas
- * disponibles y con foto del catálogo. Cuando la API lo tenga, reemplazar
- * solo el queryFn (p. ej. storeApi.top()) y quitar el filtro.
+ * TEMPORAL: mientras no exista un endpoint de ranking en la API, toma del catálogo disponible (sin agotados,
+ * misma caché que el catálogo) las piezas con foto de mayor precio. Cuando la API lo tenga, reemplazar esta
+ * función por su consulta.
  */
 function useTopProducts() {
-  return useQuery({
-    queryKey: ['top-products'],
-    queryFn: async ({ signal }) => {
-      const pages = await Promise.all(
-        [1, 2, 3].map((page) => storeApi.products({ per_page: 50, page, sort: 'price_desc' }, signal)),
-      )
-      const seen = new Set<string>()
-      return pages
-        .flatMap((r) => r.data)
-        .filter((p) => {
-          const key = cleanName(p.name).toLowerCase()
-          const ok =
-            p.in_stock &&
-            Boolean(p.image_thumb_url || p.image_url) &&
-            !SKU_LIKE.test(p.name) &&
-            !EXCLUDED.test(p.name) &&
-            !EXCLUDED_CATEGORY.test(p.category?.name ?? '') &&
-            !seen.has(key)
-          if (ok) seen.add(key)
-          return ok
-        })
-        .slice(0, TOP)
-    },
-    staleTime: 5 * 60_000,
-  })
+  const pool = useAvailablePool()
+  const data = useMemo(() => {
+    if (!pool.data) return undefined
+    const seen = new Set<string>()
+    return [...pool.data]
+      .sort((a, b) => b.price_range.min - a.price_range.min)
+      .filter((p) => {
+        const key = cleanName(p.name).toLowerCase()
+        const ok =
+          Boolean(p.image_thumb_url || p.image_url) &&
+          !SKU_LIKE.test(p.name) &&
+          !EXCLUDED.test(p.name) &&
+          !EXCLUDED_CATEGORY.test(p.category?.name ?? '') &&
+          !seen.has(key)
+        if (ok) seen.add(key)
+        return ok
+      })
+      .slice(0, TOP)
+  }, [pool.data])
+  return { data, isPending: pool.isPending, isError: pool.isError }
 }
 
 function Arrow({ size = 14 }: { size?: number }) {

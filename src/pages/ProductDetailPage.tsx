@@ -6,6 +6,7 @@ import { useProduct, useVariations } from '../api/store'
 import type { ProductDetail, Variation } from '../api/types'
 import { ProductImage } from '../components/ProductImage'
 import { ErrorState, NotFound, Spinner } from '../components/States'
+import { usePageMeta } from '../lib/usePageMeta'
 import { cleanName, formatPresentation, formatPrice, formatPriceRange } from '../lib/format'
 import {
   findVariation,
@@ -310,6 +311,13 @@ export function ProductDetailPage() {
   const [params] = useSearchParams()
   const product = useProduct(slug)
   const preselect = Number(params.get('v')) || undefined
+  const p = product.data
+  usePageMeta(
+    p ? cleanName(p.name) : product.isError ? 'Producto no encontrado' : null,
+    p &&
+      (p.short_description ||
+        `${cleanName(p.name)}${p.category ? ` · ${p.category.name}` : ''}. Artesanía peruana hecha a mano, pídela por WhatsApp.`),
+  )
 
   if (product.isPending) return <Spinner />
   if (product.isError) {

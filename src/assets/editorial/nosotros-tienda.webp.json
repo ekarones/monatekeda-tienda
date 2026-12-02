@@ -1,0 +1,17 @@
+{
+  "prompt": "Editorial studio product photograph of a curated group of handmade Peruvian crafts arranged on stepped matte white plinths of different heights, composed as a tall vertical arrangement, isolated on a fully transparent background (no backdrop, no floor, no text). The reference images are photos of the REAL products of this shop: reproduce each product faithfully (same shape, colours, materials, painted or engraved details and proportions), only re-photographed together in a clean studio. Do not invent other products. Remove any price tags, labels or stickers.\nArrangement, top to bottom:\n- at the top, on the highest plinth: the fluffy bright orange alpaca-fibre llama (reference 1) standing, next to the plush cuy dressed in the red Andean pollera skirt and red hat (reference 2);\n- in the middle, on a mid-height plinth: the silver and black Andean farmer with his llama sculpture on its black base (reference 3), and beside it the pair of hummingbirds on the purple amethyst stone base (reference 4);\n- at the bottom, on the lowest plinth in front: the glossy blue hand-painted Torito de Pucará ceramic bull with gold horns (reference 5) and the glossy yellow hand-painted ceramic cat (reference 6).\nSoft directional studio light from the left, crisp highlights on the silver and glazed ceramic, soft contact shadows on the plinths. Premium, calm, uncluttered, sharp focus everywhere. No people, no hands, no text, no logos.\n (trimmed to content, WebP)",
+  "createdAt": "2026-12-01T23:30:20.343Z",
+  "tool": "impeccable generate-image",
+  "model": "gpt-image-2.5-flare",
+  "background": "transparent",
+  "outputFormat": "png",
+  "refs": [
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/aboutrefs/ref1.png",
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/aboutrefs/ref2.png",
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/aboutrefs/ref3.png",
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/aboutrefs/ref4.png",
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/aboutrefs/ref5.png",
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/aboutrefs/ref6.png"
+  ],
+  "references": "Referencias: fotos reales del catalogo (llama-andina-de-color-naranja-tamano-2, cuy-peluche-andino-mujer-con-sombrero-y-pollera-tradicional-edicion-roja, campesino-con-llama-de-plata, pareja-de-colibri-piedra-semipreciosa, torito-de-pucara-color-azul-tamano-4, gatito-de-ceramica-amarillo)."
+}

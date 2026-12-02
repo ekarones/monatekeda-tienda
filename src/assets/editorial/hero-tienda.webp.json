@@ -1,0 +1,18 @@
+{
+  "prompt": "Premium studio product photograph, isolated object group on a fully transparent background (no backdrop, no floor, no plinths, no table). A tight, elegant still-life cluster arranged like a luxury shop-window display, slightly overlapping, seen from a low three-quarter front angle. The reference images are photos of the REAL products of this shop: reproduce each product faithfully (same shape, colours, painted patterns, materials and proportions), only re-photographed together in a clean studio. Do not invent other products and do not add text.\nArrangement, left to right and back to front:\n- tall at the back left: the hand-knitted cream alpaca llama with the knitted chullo hat and colourful pom-poms (reference 4);\n- tall at the back right: the Peruvian marinera dancing couple sculpture in black and engraved silver 950 on its dark base (reference 2);\n- centre, in front: the glossy red-orange hand-painted Torito de Pucará ceramic bull with the blue flower and gold horns (reference 1), the hero of the group;\n- next to the bull: the white ceramic \"Perú\" mug (reference 7);\n- front left: the plush cuy wearing the striped Andean poncho and chullo (reference 5);\n- right side: the black and silver vicuña figurine with the woven saddle blanket (reference 3);\n- leaning at the far right edge: the colourful carved diablada dancing devil mask (reference 6).\nAll objects rest naturally against each other with soft contact shadows only between objects. Crisp clean edges suitable for a cutout, soft frontal studio light, rich natural colours, crisp highlights on the silver, sharp focus everywhere, premium, calm. No people, no hands, no text, no logos, no price tags or labels, no background, no ground shadow.\n (trimmed to content, WebP 1200px wide)",
+  "createdAt": "2026-12-01T22:45:02.286Z",
+  "tool": "impeccable generate-image",
+  "model": "gpt-image-2.5-flare",
+  "background": "transparent",
+  "outputFormat": "png",
+  "refs": [
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/herorefs/ref1.png",
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/herorefs/ref2.png",
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/herorefs/ref3.png",
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/herorefs/ref4.png",
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/herorefs/ref5.png",
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/herorefs/ref6.png",
+    "C:/Users/ekaro/AppData/Local/Temp/claude/725d13a2b6692893/8c3ec41d-39d1-4262-9eb0-e82202614770/scratchpad/herorefs/ref7.png"
+  ],
+  "references": "Referencias: fotos reales del catalogo (torito-de-pucara-fuego-andino-tamano-2, pareja-marinera-plata-950, vicuna-de-plata-950, llama-andina-con-chullo-tejido-y-pompones-tamano-3, cuy-peluche-andino-con-poncho-y-chullo-peruanaso, mascara-de-diablo-danzante-tradicion-color-y-arte-en-una-sola-pieza, taza-de-peru-color-blanco)."
+}

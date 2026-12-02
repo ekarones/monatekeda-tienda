@@ -21,6 +21,7 @@ La configuración de la tienda vive en **`public/config.js`** (se copia a `dist/
 | `storeName`, `storeTagline` | Nombre y frase de la tienda |
 | `whatsappNumber` | Número para pedidos, formato `51987654321`. Vacío = los botones de WhatsApp se ocultan o llevan a Contacto |
 | `instagramUrl`, `facebookUrl`, `tiktokUrl` | Redes sociales. Vacío = el ícono se muestra sin enlace |
+| `legalName`, `ruc`, `address`, `email` | Datos legales del negocio (razón social, RUC, domicilio, correo de reclamos). **Obligatorios** para el Libro de Reclamaciones; también aparecen en las páginas legales y al pie |
 
 Las variables `VITE_*` de `.env` sirven de respaldo al compilar. Estos datos son temporales hasta que exista `GET /api/store/info`.
 
@@ -66,9 +67,11 @@ Cada `git push` a `main` publica la tienda en **https://ekarones.github.io/monat
 
 ## Deploy (cPanel)
 
-1. Compilar y empaquetar: `npm run build` y luego `C:\Windows\System32\tar.exe -a -c -f deploy/monatekeda-tienda.zip -C dist .htaccess assets config.js index.html logo-blanco.png logo.png` (el tar de Windows; el de Git Bash no crea .zip)
+1. Compilar y empaquetar: `npm run build` y luego `C:\Windows\System32\tar.exe -a -c -f deploy/monatekeda-tienda.zip -C dist .htaccess assets config.js index.html logo-blanco.png logo.png og-imagen.jpg robots.txt sitemap.xml` (el tar de Windows; el de Git Bash no crea .zip)
 2. cPanel → Administrador de archivos → `public_html` (o la carpeta del subdominio) → Cargar el zip → Extraer.
 3. Activar "Mostrar archivos ocultos" y comprobar que está `.htaccess` (hace funcionar rutas como `/productos`).
 4. Editar `config.js` en el servidor para poner el número de WhatsApp y las redes sociales (sin recompilar).
 
 La tienda debe ir en la raíz de un dominio o subdominio (`RewriteBase /`).
+
+**SEO al compilar:** `npm run build` completa las etiquetas para compartir (Open Graph) con la dirección de `VITE_SITE_URL` (por defecto `https://monatekeda.com`) y genera `robots.txt` y `sitemap.xml` con todas las páginas y productos de la API. Si cambia el dominio, compila con `VITE_SITE_URL=https://nuevo-dominio`. La imagen para compartir es `public/og-imagen.jpg`; se regenera con `node scripts/og-imagen.cjs`.

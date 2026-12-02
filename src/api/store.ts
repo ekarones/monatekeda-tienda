@@ -66,6 +66,60 @@ export const useProducts = (filters: ProductFilters, enabled = true) =>
     enabled,
   })
 
+/** Tope de páginas de 50 que se piden para armar el catálogo sin agotados (50 × 20 = 1000 productos). */
+const MAX_PAGES = 20
+
+/** Todos los productos de un filtro (páginas de 50, en tandas de 6 para no saturar el límite de la API). */
+async function fetchEvery(filters: ProductFilters, signal?: AbortSignal) {
+  const base = { ...filters, page: 1, per_page: 50 }
+  const first = await storeApi.products(base, signal)
+  const pages = Array.from({ length: Math.min(first.meta.last_page, MAX_PAGES) - 1 }, (_, i) => i + 2)
+  const all = [...first.data]
+  for (let i = 0; i < pages.length; i += 6) {
+    const batch = await Promise.all(pages.slice(i, i + 6).map((page) => storeApi.products({ ...base, page }, signal)))
+    batch.forEach((r) => all.push(...r.data))
+  }
+  return all
+}
+
+/**
+ * Catálogo sin agotados. La API no filtra por stock: se traen todas las páginas del filtro (mismo orden de la API),
+ * se quitan los agotados y se pagina en el navegador, así cada página sale completa. Se guarda por filtro,
+ * de modo que cambiar de página no vuelve a pedir nada.
+ */
+export function useInStockProducts(filters: ProductFilters, enabled: boolean) {
+  const { page = 1, per_page = 24, ...rest } = filters
+  return useQuery<ProductSummary[], Error, Paginated<ProductSummary>>({
+    queryKey: ['products-in-stock', rest],
+    queryFn: ({ signal }) => fetchEvery(rest, signal).then((all) => all.filter((p) => p.in_stock)),
+    staleTime: 5 * MINUTE,
+    placeholderData: keepPreviousData,
+    enabled,
+    select: (list): Paginated<ProductSummary> => {
+      const lastPage = Math.max(1, Math.ceil(list.length / per_page))
+      const current = Math.min(page, lastPage)
+      return {
+        data: list.slice((current - 1) * per_page, current * per_page),
+        meta: { current_page: current, last_page: lastPage, per_page, total: list.length, currency: 'PEN' },
+      }
+    },
+  })
+}
+
+/**
+ * Todo lo disponible del catálogo, de lo más reciente a lo más antiguo. Es la misma consulta que el catálogo
+ * sin agotados con su orden por defecto (`['products-in-stock', { sort: 'newest' }]`), así que la portada y
+ * el catálogo comparten caché: lo que se descargó en una página ya está listo en la otra.
+ */
+export function useAvailablePool() {
+  const filters: ProductFilters = { sort: 'newest' }
+  return useQuery({
+    queryKey: ['products-in-stock', filters],
+    queryFn: ({ signal }) => fetchEvery(filters, signal).then((all) => all.filter((p) => p.in_stock)),
+    staleTime: 5 * MINUTE,
+  })
+}
+
 export const useProduct = (slug: string) =>
   useQuery({
     queryKey: ['product', slug],

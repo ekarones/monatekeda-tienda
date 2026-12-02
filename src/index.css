@@ -397,3 +397,39 @@ a {
   background: #2a2944;
   box-shadow: 0 8px 20px -10px rgb(23 22 43 / 0.6);
 }
+
+/* Textos legales: párrafos y listas con ritmo de lectura */
+.legal-prose > * + * {
+  margin-top: 1em;
+}
+.legal-prose strong {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.legal-prose ul,
+.legal-prose ol {
+  padding-left: 1.25rem;
+}
+.legal-prose ul {
+  list-style: disc;
+}
+.legal-prose ol {
+  list-style: decimal;
+}
+.legal-prose li + li {
+  margin-top: 0.4em;
+}
+.legal-prose li::marker {
+  color: var(--color-brand-600);
+}
+
+/* Impresión (copia de la Hoja de Reclamación): solo el contenido, sin cabecera, footer ni botones */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body,
+  .andean-ground {
+    background: #fff !important;
+  }
+}

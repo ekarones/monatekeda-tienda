@@ -37,11 +37,11 @@ const STAT_ICONS = {
 
 const STATS = [
   { icon: 'years', prefix: '+', value: 10, label: 'años en el mercado' },
-  { icon: 'products', prefix: '+', value: 3000, label: 'productos' },
+  { icon: 'products', prefix: '+', value: 500, label: 'productos' },
   { icon: 'workshops', prefix: '', value: 24, label: 'talleres familiares aliados' },
 ] as const
 
-// Sin separador de miles: el propietario escribe "3000"
+// Sin separador de miles: el propietario escribe "500"
 const fmt = (n: number) => String(n)
 
 /** Cuenta de 0 al valor cuando entra en pantalla. El valor final está en el HTML desde el inicio. */

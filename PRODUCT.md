@@ -22,7 +22,7 @@ Monatekeda sells **handmade** pieces with **identifiable regional origin** (e.g.
 
 Monatekeda also **restores silver objects** (confirmed by the owner, 2026-11-15). Scope, prices and turnaround have not been provided; the home page invites visitors to send a photo over WhatsApp.
 
-Owner-supplied figures shown on the home page: +10 years in the market, +3000 products, 24 partner family workshops.
+Owner-supplied figures shown on the home page: +10 years in the market, +500 products, 24 partner family workshops.
 
 ## Operating Context
 

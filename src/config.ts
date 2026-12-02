@@ -14,6 +14,10 @@ interface RuntimeConfig {
   instagramUrl?: string
   facebookUrl?: string
   tiktokUrl?: string
+  legalName?: string
+  ruc?: string
+  address?: string
+  email?: string
 }
 
 /** Acepta "instagram.com/x" o "https://…"; vacío = sin enlace. */
@@ -46,6 +50,14 @@ export const config = {
     instagram: url(runtime.instagramUrl),
     facebook: url(runtime.facebookUrl),
     tiktok: url(runtime.tiktokUrl),
+  },
+  /** Datos legales del negocio: Libro de Reclamaciones y páginas legales. */
+  legal: {
+    /** Razón social (o nombre del titular si es persona natural con negocio) */
+    name: pick(runtime.legalName, env.VITE_LEGAL_NAME),
+    ruc: pick(runtime.ruc, env.VITE_RUC).replace(/\D/g, ''),
+    address: pick(runtime.address, env.VITE_ADDRESS),
+    email: pick(runtime.email, env.VITE_EMAIL),
   },
 }
 

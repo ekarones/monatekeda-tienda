@@ -4,6 +4,7 @@ import { WhatsAppGlyph } from '../components/HeroExtras'
 import { CartIcon } from '../components/Ornaments'
 import { ProductImage } from '../components/ProductImage'
 import { config } from '../config'
+import { usePageMeta } from '../lib/usePageMeta'
 import { formatMoney } from '../lib/format'
 import { buildWhatsAppUrl, cartCount, cartTotal, useCart } from '../store/cart'
 
@@ -14,6 +15,7 @@ const Arrow = ({ flip = false }: { flip?: boolean }) => (
 )
 
 export function CartPage() {
+  usePageMeta('Carrito')
   const { items, setQuantity, remove, clear } = useCart()
   const [sent, setSent] = useState(false)
 

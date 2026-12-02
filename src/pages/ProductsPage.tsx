@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useSmartSearch, type SearchSort } from '../api/search'
-import { useCategories, useProducts, useTags } from '../api/store'
+import { useCategories, useInStockProducts, useProducts, useTags } from '../api/store'
 import type { Category, ProductFilters, ProductSort } from '../api/types'
 import { Pagination } from '../components/Pagination'
 import { ProductCard, ProductGrid, ProductGridSkeleton } from '../components/ProductCard'
 import { EmptyState, ErrorState } from '../components/States'
+import { usePageMeta } from '../lib/usePageMeta'
 
 const PER_PAGE = 24
 
@@ -77,6 +78,31 @@ function CategoryFilter({
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Interruptor "Mostrar agotados" (apagado por defecto: el catálogo muestra solo lo disponible). */
+function SoldOutSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className="inline-flex h-10 items-center gap-2.5 rounded-full border border-stone-200 bg-white py-2 pr-4 pl-2 text-sm font-medium text-ink-2 transition-colors hover:text-ink"
+    >
+      <span
+        aria-hidden="true"
+        className={`relative h-6 w-10 rounded-full transition-colors duration-200 ${on ? 'bg-brand-600' : 'bg-sunk'}`}
+      >
+        <span
+          className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgb(23_22_43/0.35)] transition-transform duration-200 ease-out-expo ${
+            on ? 'translate-x-4' : ''
+          }`}
+        />
+      </span>
+      Mostrar agotados
+    </button>
   )
 }
 
@@ -161,7 +187,12 @@ export function ProductsPage() {
     page,
     per_page: PER_PAGE,
   }
-  const listing = useProducts(filters, !q && !(tagSlug && tags.isPending))
+  // Agotados ocultos por defecto; ?agotados=1 los muestra
+  const showSoldOut = params.get('agotados') === '1'
+  const ready = !q && !(tagSlug && tags.isPending)
+  const allListing = useProducts(filters, ready && showSoldOut)
+  const inStockListing = useInStockProducts(filters, ready && !showSoldOut)
+  const listing = showSoldOut ? allListing : inStockListing
   // Con texto de búsqueda: búsqueda inteligente (plurales, sinónimos, categorías, relevancia)
   const search = useSmartSearch(
     q,
@@ -176,6 +207,7 @@ export function ProductsPage() {
     sort,
     page,
     PER_PAGE,
+    !showSoldOut,
   )
   const products = q ? search : listing
 
@@ -197,6 +229,12 @@ export function ProductsPage() {
 
   const hasFilters = Boolean(q || categoryId || tagSlug || priceMin !== undefined || priceMax !== undefined)
   const title = q ? `Resultados para “${q}”` : (categoryPath?.at(-1)?.name ?? (tag ? tag.name : 'Catálogo'))
+  usePageMeta(
+    q ? `Búsqueda: ${q}` : title,
+    categoryPath
+      ? `${title}: piezas hechas a mano en el Perú. Mira lo disponible y pide por WhatsApp.`
+      : 'Catálogo de artesanía peruana: platería, alpaca, textiles, cerámica y más. Pide por WhatsApp.',
+  )
 
   const sidebar = (
     <div className="space-y-6">
@@ -241,7 +279,14 @@ export function ProductsPage() {
       </div>
       {hasFilters && (
         <button
-          onClick={() => setParams(new URLSearchParams(sort !== defaultSort && sort !== 'relevance' ? { orden: sort } : {}))}
+          onClick={() =>
+            setParams(
+              new URLSearchParams({
+                ...(sort !== defaultSort && sort !== 'relevance' ? { orden: sort } : {}),
+                ...(showSoldOut ? { agotados: '1' } : {}),
+              }),
+            )
+          }
           className="text-sm font-medium text-brand-700 hover:underline"
         >
           Limpiar filtros
@@ -271,10 +316,12 @@ export function ProductsPage() {
           {products.data && (
             <p className="mt-1 text-sm text-stone-500">
               {products.data.meta.total} {products.data.meta.total === 1 ? 'producto' : 'productos'}
+              {!showSoldOut && (products.data.meta.total === 1 ? ' disponible' : ' disponibles')}
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <SoldOutSwitch on={showSoldOut} onChange={(on) => update({ agotados: on ? 1 : undefined })} />
           <button
             onClick={() => setFiltersOpen((o) => !o)}
             aria-expanded={filtersOpen}
@@ -322,6 +369,17 @@ export function ProductsPage() {
                   </Link>
                   ?
                 </p>
+              ) : !showSoldOut ? (
+                <>
+                  <p>No hay piezas disponibles con estos filtros. Puede que estén agotadas.</p>
+                  <button
+                    type="button"
+                    onClick={() => update({ agotados: 1 })}
+                    className="btn btn--pill btn--ghost mt-4 px-5"
+                  >
+                    Mostrar agotados
+                  </button>
+                </>
               ) : (
                 <p>Prueba con otra búsqueda o quita algunos filtros.</p>
               )}

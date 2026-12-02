@@ -1,11 +1,10 @@
-import { useQueries } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { storeApi, useCategories, useProducts } from '../api/store'
-import type { Category, ProductFilters, ProductSummary } from '../api/types'
-import heroVitrina from '../assets/editorial/hero-vitrina.webp'
-import heroVitrinaSm from '../assets/editorial/hero-vitrina-sm.webp'
-import heroColeccion from '../assets/editorial/hero-coleccion.webp'
+import { useAvailablePool, useCategories } from '../api/store'
+import type { Category, ProductSummary } from '../api/types'
+import heroVitrina from '../assets/editorial/hero-tienda.webp'
+import heroVitrinaSm from '../assets/editorial/hero-tienda-sm.webp'
+import bannerTienda from '../assets/editorial/banner-tienda.webp'
 import photoAlpaca from '../assets/editorial/material-alpaca.webp'
 import photoPlata from '../assets/editorial/material-plata.webp'
 import photoTextil from '../assets/editorial/material-textil.webp'
@@ -57,6 +56,23 @@ function rank(items: ProductSummary[]) {
     .map((x) => x.p)
 }
 
+/** Ids de una categoría y todas sus subcategorías */
+function idsUnder(c: Category, out = new Set<number>()) {
+  out.add(c.id)
+  c.children.forEach((h) => idsUnder(h, out))
+  return out
+}
+
+/** ¿La pieza pertenece a la categoría (o a alguna de sus subcategorías)? */
+const inCategory = (c: Category) => {
+  const ids = idsUnder(c)
+  return (p: ProductSummary) => Boolean(p.category && ids.has(p.category.id))
+}
+
+/**
+ * Piezas de la portada: todas salen del catálogo disponible (sin agotados), que comparte caché con el catálogo.
+ * Así la portada nunca muestra piezas agotadas y cada sección tiene de dónde elegir.
+ */
 function useSeries() {
   const categories = useCategories()
   const roots = useMemo(
@@ -67,21 +83,14 @@ function useSeries() {
     [categories.data],
   )
 
-  const results = useQueries({
-    queries: roots.map((c) => ({
-      queryKey: ['products', { category_id: c.id, include_descendants: true, per_page: 24 }],
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        storeApi.products({ category_id: c.id, include_descendants: true, per_page: 24 }, signal),
-      staleTime: 5 * 60_000,
-    })),
-  })
-
-  const pending = categories.isPending || results.some((r) => r.isPending)
-  const error = categories.error ?? results.find((r) => r.error)?.error
+  const pool = useAvailablePool()
+  const pending = categories.isPending || pool.isPending
+  const error = categories.error ?? pool.error
 
   const series = useMemo(() => {
     if (pending) return []
-    const ranked = results.map((r) => rank(r.data?.data ?? []))
+    const all = pool.data ?? []
+    const ranked = roots.map((c) => rank(all.filter(inCategory(c))))
     const picked: ProductSummary[] = []
     // Por nombre: "Baby alpaca" existe bajo Peluches y bajo Textiles con ids distintos.
     const leaf = (p: ProductSummary) => cleanKey(p.category?.name ?? `#${p.id}`)
@@ -101,16 +110,17 @@ function useSeries() {
     }
     // Rejilla de 4 columnas: múltiplo de 4 para no dejar huérfanas
     return picked.length >= 4 ? picked.slice(0, picked.length - (picked.length % 4)) : picked
-  }, [pending, results])
+  }, [pending, roots, pool.data])
 
   // Pieza destacada: se agrega directo (simple); si se puede, de alpaca como la pieza del hero
   const featured = useMemo(() => {
     if (pending) return undefined
-    const simple = results.flatMap((r) => rank(r.data?.data ?? [])).filter((p) => p.type === 'simple')
+    const all = pool.data ?? []
+    const simple = roots.flatMap((c) => rank(all.filter(inCategory(c)))).filter((p) => p.type === 'simple')
     return simple.find((p) => /alpaca/i.test(`${p.category?.name ?? ''} ${p.name}`)) ?? simple[0] ?? series[0]
-  }, [pending, results, series])
+  }, [pending, roots, pool.data, series])
 
-  return { series, featured, pending, error, retry: () => results.forEach((r) => r.refetch()) }
+  return { series, featured, pending, error, retry: () => pool.refetch() }
 }
 
 /* ------------------------------------------------------------------ */
@@ -349,7 +359,7 @@ function Hero({ picks }: { picks: ProductSummary[] }) {
           src={heroVitrina}
           alt=""
           width={1200}
-          height={877}
+          height={801}
           fetchPriority="high"
           className="absolute bottom-[8%] left-[calc(50%+8rem)] h-auto w-[var(--w)] max-w-none drop-shadow-[0_28px_34px_rgb(50_6_2/0.5)] [--w:min(42vw,calc((100svh-4.5rem)*0.95),760px)] xl:left-[calc(100%-max(0px,(100%-1360px)/2)-22rem-var(--w)/2)] xl:[--w:min(46vw,calc((100svh-4.5rem)*0.95),740px)]"
           style={{ translate: 'calc(-50% + var(--px) * -8px) calc(var(--sy) * 0.12px)' }}
@@ -419,22 +429,16 @@ function Hero({ picks }: { picks: ProductSummary[] }) {
           />
           <img
             src={heroVitrinaSm}
-            alt="Piezas de la tienda: manta tejida, alpaca de peluche, vicuña de plata, cántaro de cerámica pintado, collar y brazalete de plata, cartera de cuero tejido"
+            alt="Piezas de la tienda: torito de Pucará pintado, pareja de marinera y vicuña de plata 950, llama tejida con chullo, cuy de peluche con poncho, máscara de diablada y taza Perú"
             width={720}
-            height={526}
+            height={481}
             className="relative h-auto w-full drop-shadow-[0_20px_26px_rgb(50_6_2/0.5)]"
           />
-          <figcaption className="absolute -top-6 right-2 rounded-full bg-surface/85 px-2 py-0.5 text-[0.75rem] text-ink-3 backdrop-blur">
-            Imagen ilustrativa
-          </figcaption>
         </figure>
         <p className="sr-only hidden lg:block">
-          Piezas de la tienda: manta tejida, alpaca de peluche, vicuña de plata, cántaro de cerámica pintado, collar y
-          brazalete de plata, cartera de cuero tejido.
+          Piezas de la tienda: torito de Pucará pintado, pareja de marinera y vicuña de plata 950, llama tejida con
+          chullo, cuy de peluche con poncho, máscara de diablada y taza Perú.
         </p>
-        <span className="absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 rounded-full bg-surface/85 px-2 py-0.5 text-[0.75rem] text-ink-3 backdrop-blur lg:block">
-          Imagen ilustrativa
-        </span>
 
         {/* Cifras (xl): tres tarjetas blancas en escalera, arriba a la derecha */}
         <HeroStats
@@ -493,7 +497,16 @@ function Hero({ picks }: { picks: ProductSummary[] }) {
  */
 function Categories() {
   const categories = useCategories()
-  const list = categories.data ?? []
+  const pool = useAvailablePool()
+  // Piezas disponibles por categoría (con sus subcategorías); las que tienen más van primero
+  const { list, counts } = useMemo(() => {
+    const roots = categories.data ?? []
+    const counts = new Map<number, number>()
+    if (!pool.data) return { list: roots, counts }
+    roots.forEach((c) => counts.set(c.id, pool.data.filter(inCategory(c)).length))
+    const list = [...roots].sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0))
+    return { list, counts }
+  }, [categories.data, pool.data])
   const grid = useReveal<HTMLUListElement>(0.08)
 
   return (
@@ -520,7 +533,7 @@ function Categories() {
               >
                 <span>
                   <span className="block text-[1.25rem] font-semibold tracking-[-0.02em]">Todo el catálogo</span>
-                  <span className="mt-0.5 block text-[0.875rem] text-white/80">+3000 productos</span>
+                  <span className="mt-0.5 block text-[0.875rem] text-white/80">+500 productos</span>
                 </span>
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand-700 transition-transform duration-300 ease-out-expo group-hover:translate-x-1">
                   <Arrow size={16} />
@@ -552,9 +565,13 @@ function Categories() {
                             {c.name}
                           </span>
                           <span className="block text-[0.8125rem] text-ink-3">
-                            {c.children.length > 0
-                              ? `${c.children.length} ${c.children.length === 1 ? 'subcategoría' : 'subcategorías'}`
-                              : 'Ver piezas'}
+                            {counts.has(c.id)
+                              ? counts.get(c.id)
+                                ? `${counts.get(c.id)} ${counts.get(c.id) === 1 ? 'pieza disponible' : 'piezas disponibles'}`
+                                : 'Sin stock por ahora'
+                              : c.children.length > 0
+                                ? `${c.children.length} ${c.children.length === 1 ? 'subcategoría' : 'subcategorías'}`
+                                : 'Ver piezas'}
                           </span>
                         </span>
                         <span className="text-ink-3 transition-[color,transform] duration-300 ease-out-expo group-hover:translate-x-1 group-hover:text-brand-700">
@@ -578,29 +595,28 @@ function Categories() {
 /* Elige por material                                                  */
 /* ------------------------------------------------------------------ */
 
-/** Filtros por material. Comparten caché con la serie de portada: no gastan pedidos extra. */
+/** Materiales: qué piezas del catálogo disponible cuentan como de cada material, y a dónde lleva "Ver todas". */
 function useMaterialFilters() {
   const categories = useCategories()
   const find = (re: RegExp) => categories.data?.find((x) => re.test(x.name))
-  const byCat = (re: RegExp, q: string): MaterialSource => {
+  const byText = (re: RegExp) => (p: ProductSummary) => re.test(`${p.name} ${p.category?.name ?? ''}`)
+  const byCat = (re: RegExp, q: string, text: RegExp): MaterialSource => {
     const c = find(re)
     return {
-      filters: c
-        ? { category_id: c.id, include_descendants: true, per_page: 24 }
-        : { search: q, per_page: 24 },
+      match: c ? inCategory(c) : byText(text),
       to: c ? `/productos?categoria=${c.id}` : `/productos?q=${encodeURIComponent(q)}`,
     }
   }
   return {
     ready: !categories.isPending,
-    plateria: byCat(/plater/i, 'plata'),
-    joyeria: byCat(/joyer/i, 'joya'),
-    textiles: byCat(/textil/i, 'textil'),
-    alpaca: { filters: { search: 'alpaca', per_page: 24 }, to: '/productos?q=alpaca' } as MaterialSource,
+    plateria: byCat(/plater/i, 'plata', /plata|plater/i),
+    joyeria: byCat(/joyer/i, 'joya', /joy|arete|collar|pulsera|anillo|dije/i),
+    textiles: byCat(/textil/i, 'textil', /textil|tejid|manta|poncho/i),
+    alpaca: { match: byText(/alpaca/i), to: '/productos?q=alpaca' } as MaterialSource,
   }
 }
 
-type MaterialSource = { filters: ProductFilters; to: string }
+type MaterialSource = { match: (p: ProductSummary) => boolean; to: string }
 
 type MaterialKey = 'alpaca' | 'plateria' | 'textiles'
 const MATERIALS: { key: MaterialKey; name: string; line: string; img: string; alt: string }[] = [
@@ -641,7 +657,8 @@ function MaterialRow({
   active: boolean
   onSelect: () => void
 }) {
-  const count = useProducts(source.filters, ready).data?.meta.total
+  const pool = useAvailablePool()
+  const count = ready ? pool.data?.filter(source.match).length : undefined
   return (
     <li>
       <button
@@ -667,7 +684,7 @@ function MaterialRow({
             active ? 'bg-brand-700 text-white' : 'bg-surface text-ink-2'
           }`}
         >
-          {count !== undefined ? `${count} ${count === 1 ? 'pieza' : 'piezas'}` : '…'}
+          {count !== undefined ? `${count} ${count === 1 ? 'disponible' : 'disponibles'}` : '…'}
         </span>
         {/* Greca escalonada bajo la fila activa; las demás llevan una línea fina */}
         <span className="absolute inset-x-0 bottom-0" aria-hidden="true">
@@ -688,11 +705,12 @@ function Materials() {
   const [active, setActive] = useState<MaterialKey>('alpaca')
   const current = MATERIALS.find((x) => x.key === active)!
   const source = m[active]
-  const res = useProducts(source.filters, m.ready)
-  const count = res.data?.meta.total
+  const pool = useAvailablePool()
+  const mine = useMemo(() => (m.ready ? (pool.data ?? []).filter(source.match) : []), [pool.data, source, m.ready])
+  const count = mine.length
   const picks = useMemo(() => {
     const seen = new Set<string>()
-    const all = res.data?.data ?? []
+    const all = mine
     // Primero las mejor presentadas; si no llegan a 4, el resto disponible con foto
     const fallback = all.filter((p) => hasPhoto(p) && p.in_stock && !EXCLUDED_NAME.test(p.name))
     return [...rank(all), ...fallback]
@@ -703,7 +721,7 @@ function Materials() {
         return true
       })
       .slice(0, 4)
-  }, [res.data])
+  }, [mine])
   const head = useReveal<HTMLDivElement>(0.2)
 
   return (
@@ -763,9 +781,6 @@ function Materials() {
               className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#120d14]/90 via-[#120d14]/40 to-transparent"
               aria-hidden="true"
             />
-            <span className="absolute top-4 right-4 rounded-full bg-surface/85 px-2 py-0.5 text-[0.6875rem] text-ink-3 backdrop-blur">
-              Imagen ilustrativa
-            </span>
 
             <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6 lg:p-7">
               <div className="flex items-end justify-between gap-4 text-white">
@@ -786,7 +801,7 @@ function Materials() {
 
               {/* Piezas reales del material */}
               <ul className="mt-4 grid grid-cols-4 gap-2 sm:gap-3" aria-label={`Piezas de ${current.name}`}>
-                {(res.isPending ? Array.from({ length: 4 }, () => null) : picks).map((p, i) => (
+                {(pool.isPending || !m.ready ? Array.from({ length: 4 }, () => null) : picks).map((p, i) => (
                   <li key={p?.id ?? `s${i}`}>
                     {p ? (
                       <Link
@@ -859,9 +874,6 @@ function OriginCard({ origin, wait }: { origin: (typeof ORIGINS)[number]; wait: 
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-[#120d14]/85 via-[#120d14]/30 to-transparent"
           aria-hidden="true"
         />
-        <span className="absolute top-4 right-4 rounded-full bg-surface/85 px-2 py-0.5 text-[0.6875rem] text-ink-3 backdrop-blur">
-          Imagen ilustrativa
-        </span>
         <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-7">
           {/* Orilla escalonada blanca: el remate de tejido que separa la foto del texto */}
           <StepBand className="mb-5 w-24 text-white/70" height={10} />
@@ -970,9 +982,6 @@ function Restoration() {
             <span className="absolute top-[22%] left-[56%] rounded-full bg-brand-700 px-3 py-1 text-[0.8125rem] font-medium text-white shadow-[0_8px_18px_-8px_rgb(140_28_12/0.7)]">
               Después
             </span>
-            <span className="absolute right-4 bottom-4 rounded-full bg-surface/85 px-2 py-0.5 text-[0.6875rem] text-ink-3 backdrop-blur">
-              Imagen ilustrativa
-            </span>
           </div>
 
           {/* Texto, pasos y acciones */}
@@ -1057,12 +1066,12 @@ function SeriesGrid({ series, pending, error, retry }: ReturnType<typeof useSeri
   const [switched, setSwitched] = useState(false)
 
   const source = tab === 'todo' ? null : m[tab]
-  const filtered = useProducts(source?.filters ?? {}, Boolean(source) && m.ready)
+  const pool = useAvailablePool()
 
   const items = useMemo(() => {
     if (!source) return series
     const seen = new Set<string>()
-    const all = filtered.data?.data ?? []
+    const all = (pool.data ?? []).filter(source.match)
     // Primero las piezas mejor presentadas; si no alcanzan, el resto disponible con foto
     const fallback = all.filter((p) => hasPhoto(p) && p.in_stock && !EXCLUDED_NAME.test(p.name))
     const list = [...rank(all), ...fallback].filter((p) => {
@@ -1073,10 +1082,11 @@ function SeriesGrid({ series, pending, error, retry }: ReturnType<typeof useSeri
     })
     const top = list.slice(0, SERIES)
     return top.length >= 4 ? top.slice(0, top.length - (top.length % 4)) : top
-  }, [source, series, filtered.data])
+  }, [source, series, pool.data])
 
-  const loading = source ? filtered.isPending || (filtered.isPlaceholderData && filtered.isFetching) : pending
-  const failed = source ? filtered.error : error
+  const sourceCount = source ? (pool.data ?? []).filter(source.match).length : 0
+  const loading = source ? pool.isPending || !m.ready : pending
+  const failed = source ? pool.error : error
   const more = source?.to ?? '/productos'
 
   return (
@@ -1139,7 +1149,7 @@ function SeriesGrid({ series, pending, error, retry }: ReturnType<typeof useSeri
 
       <div id="piezas-panel" role="tabpanel" aria-labelledby="piezas" aria-busy={loading} className="min-w-0 lg:col-span-9">
         {failed ? (
-          <ErrorState error={failed} onRetry={source ? () => filtered.refetch() : retry} />
+          <ErrorState error={failed} onRetry={source ? () => pool.refetch() : retry} />
         ) : !loading && items.length === 0 ? (
           <p className="rounded-[1.25rem] bg-surface px-6 py-12 text-center text-ink-3">
             Por ahora no hay piezas disponibles con foto en este material.{' '}
@@ -1172,9 +1182,7 @@ function SeriesGrid({ series, pending, error, retry }: ReturnType<typeof useSeri
                 <CategoryIcon name={TABS.find((t) => t.id === tab)?.label ?? ''} size={40} className="text-white/90" />
                 <span>
                   <span className="block text-[1.375rem] leading-tight font-semibold tracking-[-0.02em]">
-                    {filtered.data?.meta.total
-                      ? `Ver las ${filtered.data.meta.total} piezas`
-                      : 'Ver todas las piezas'}
+                    {sourceCount ? `Ver las ${sourceCount} disponibles` : 'Ver todas las piezas'}
                   </span>
                   <span className="mt-1 block text-[0.9375rem] text-white/80">
                     de {TABS.find((t) => t.id === tab)?.label} en el catálogo
@@ -1246,17 +1254,14 @@ function Closing() {
           {/* La colección: en escritorio sube por encima del panel */}
           <figure className="relative mx-auto -mt-2 w-[min(78%,22rem)] lg:absolute lg:-top-44 lg:right-[6%] lg:bottom-0 lg:mt-0 lg:w-auto">
             <img
-              src={heroColeccion}
-              alt="Alpaca de peluche, manta tejida, cántaro de cerámica, vicuña de plata, brazalete y collar sobre pedestales"
-              width={791}
+              src={bannerTienda}
+              alt="Piezas de la tienda sobre pedestales: oso de alpaca, llamita de peluche, chalán a caballo y florista de plata 950, torito de Pucará negro y búho de piedra"
+              width={735}
               height={1400}
               loading="lazy"
               decoding="async"
               className="reveal-rise block h-auto w-full drop-shadow-[0_30px_40px_rgb(60_8_2/0.45)] lg:h-full lg:w-auto"
             />
-            <figcaption className="absolute top-3 right-0 rounded-full bg-surface/85 px-2 py-0.5 text-[0.6875rem] text-ink-3 backdrop-blur lg:top-auto lg:right-auto lg:bottom-4 lg:-left-28">
-              Imagen ilustrativa
-            </figcaption>
           </figure>
         </div>
       </div>

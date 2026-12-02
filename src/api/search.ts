@@ -35,13 +35,21 @@ const byPrice = (p: ProductSummary) => p.price_range.min
  * Búsqueda inteligente para el catálogo: consulta la API con el singular de cada palabra, sus
  * sinónimos y las categorías que coinciden; une, puntúa y pagina en el navegador.
  */
-export function useSmartSearch(raw: string, scope: Scope, sort: SearchSort, page: number, perPage: number) {
+export function useSmartSearch(
+  raw: string,
+  scope: Scope,
+  sort: SearchSort,
+  page: number,
+  perPage: number,
+  /** Quitar los agotados de los resultados */
+  hideSoldOut = false,
+) {
   const categories = useCategories()
   const q = parseQuery(raw)
   const enabled = q.tokens.length > 0 && !categories.isPending
 
   return useQuery({
-    queryKey: ['smart-search', q.tokens, scope, sort, page, perPage],
+    queryKey: ['smart-search', q.tokens, scope, sort, page, perPage, hideSoldOut],
     enabled,
     staleTime: 2 * 60_000,
     placeholderData: keepPreviousData,
@@ -69,7 +77,8 @@ export function useSmartSearch(raw: string, scope: Scope, sort: SearchSort, page
         const unique = new Map<number, ProductSummary>()
         batches.flat().forEach((p) => unique.set(p.id, p))
 
-        const scored = [...unique.values()].map((p) => score(p, q, catTokens)).filter((s) => s.score > 5)
+        const pool = [...unique.values()].filter((p) => !hideSoldOut || p.in_stock)
+        const scored = pool.map((p) => score(p, q, catTokens)).filter((s) => s.score > 5)
         const full = scored.filter((s) => s.full)
         const partial = full.length === 0 && scored.length > 0
         const list: Scored[] = full.length ? full : scored

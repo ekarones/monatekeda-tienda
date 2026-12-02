@@ -5,6 +5,7 @@ import { useCategories } from '../api/store'
 import { config } from '../config'
 import { cartCount, useCart } from '../store/cart'
 import { StepBand, StepDiamondField } from './Andean'
+import { LEGAL_LINKS } from '../lib/legal'
 import { SocialLinks, WhatsAppGlyph } from './HeroExtras'
 import { CartIcon, CategoryIcon, SearchIcon } from './Ornaments'
 import { StoreUnavailable } from './States'
@@ -431,7 +432,7 @@ function Footer() {
   const item = 'inline-block py-1.5 text-[0.9375rem] text-ink-2 transition-colors hover:text-brand-700 sm:py-1'
 
   return (
-    <footer className="relative isolate mt-28 overflow-hidden rounded-t-[2rem] bg-footer text-ink lg:mt-36 lg:rounded-t-[2.5rem]">
+    <footer className="relative isolate mt-28 print:hidden overflow-hidden rounded-t-[2rem] bg-footer text-ink lg:mt-36 lg:rounded-t-[2.5rem]">
       <StepDiamondField className="-z-10 text-ink/[0.025]" />
       <div className="mx-auto max-w-[1360px] px-4 pt-14 sm:px-8 lg:pt-20">
         {/* Fila superior: marca a la izquierda, contacto a la derecha */}
@@ -489,7 +490,7 @@ function Footer() {
         {/* Enlaces */}
         <StepBand className="mt-12 w-full text-ink/20 lg:mt-16" />
         <div className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
-          <nav aria-label="Tienda" className="lg:col-span-3">
+          <nav aria-label="Tienda" className="lg:col-span-2">
             <p className={heading}>Tienda</p>
             <ul className="mt-3 space-y-1">
               {NAV.map((l) => (
@@ -507,7 +508,7 @@ function Footer() {
             </ul>
           </nav>
 
-          <nav aria-label="Categorías" className="lg:col-span-5">
+          <nav aria-label="Categorías" className="lg:col-span-4">
             <p className={heading}>Categorías</p>
             <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1">
               {categories.slice(0, 9).map((c) => (
@@ -525,7 +526,43 @@ function Footer() {
             </ul>
           </nav>
 
-          <div className="sm:col-span-2 lg:col-span-4">
+          <nav aria-label="Ayuda y legal" className="lg:col-span-3">
+            <p className={heading}>Ayuda y legal</p>
+            <ul className="mt-3 space-y-1">
+              {LEGAL_LINKS.slice(1).map((l) => (
+                <li key={l.to}>
+                  <Link to={l.to} className={item}>
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {/* Libro de Reclamaciones: obligatorio y visible (Indecopi) */}
+            <Link
+              to="/libro-de-reclamaciones"
+              className="group mt-4 inline-flex items-center gap-3 rounded-2xl bg-surface py-2 pr-4 pl-2 shadow-[0_16px_34px_-26px_rgb(23_22_43/0.45)] transition-colors hover:bg-brand-50"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white">
+                <svg viewBox="0 0 24 24" width={22} height={22} aria-hidden="true">
+                  <path
+                    d="M5 4.5h10.5A2.5 2.5 0 0 1 18 7v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5Zm0 12.5a2.5 2.5 0 0 1 2.5-2.5H18M9 8.5h5M9 11h3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.6}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+              <span className="text-[0.9375rem] leading-tight font-semibold text-ink">
+                Libro de
+                <br />
+                Reclamaciones
+              </span>
+            </Link>
+          </nav>
+
+          <div className="sm:col-span-2 lg:col-span-3">
             <p className={heading}>Síguenos</p>
             <p className="mt-3 max-w-[30ch] text-[0.9375rem] leading-relaxed text-ink-2">
               {config.storeTagline || 'Novedades y piezas nuevas.'}
@@ -536,7 +573,8 @@ function Footer() {
 
         <div className="mt-12 flex flex-col gap-3 border-t border-ink/10 py-6 text-[0.8125rem] text-ink-3 sm:flex-row sm:items-center sm:justify-between">
           <span>
-            © {YEAR} {config.storeName}. Precios en soles.
+            © {YEAR} {config.legal.name || config.storeName}
+            {config.legal.ruc && <> · RUC {config.legal.ruc}</>}. Precios en soles.
           </span>
           <button
             type="button"
@@ -590,7 +628,7 @@ export function Layout() {
           if (e.pointerType === 'mouse') setHovered(true)
         }}
         onPointerLeave={() => setHovered(false)}
-        className={`group/h sticky top-0 z-30 transition-[background-color,box-shadow] duration-500 ease-out-expo ${
+        className={`group/h sticky top-0 z-30 print:hidden transition-[background-color,box-shadow] duration-500 ease-out-expo ${
           scrolled
             ? 'bg-surface/90 shadow-[0_12px_30px_-22px_rgb(23_22_43/0.45)] backdrop-blur-md'
             : pathname !== '/'
