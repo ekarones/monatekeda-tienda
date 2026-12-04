@@ -213,9 +213,13 @@ export function PrivacyPage() {
             </li>
           </ul>
           <p>
-            La web no tiene cuentas de usuario, no procesa pagos y no usa cookies de publicidad ni de seguimiento. Tu
-            carrito se guarda solo en tu navegador (almacenamiento local), no en nuestros servidores, y puedes borrarlo
-            vaciando el carrito.
+            La web no tiene cuentas de usuario, no procesa pagos y no usa cookies de publicidad. Tu carrito se guarda
+            solo en tu navegador (almacenamiento local), no en nuestros servidores, y puedes borrarlo vaciando el
+            carrito.
+          </p>
+          <p>
+            Si lo aceptas, también recogemos datos de uso anónimos con Google Analytics (ver{' '}
+            <a href="#cookies">Cookies y estadísticas</a>).
           </p>
           <p>
             La página de contacto muestra un mapa de Google Maps. Al cargarlo, Google puede recibir datos técnicos de tu
@@ -235,7 +239,48 @@ export function PrivacyPage() {
             Registrar y responder tus reclamos y quejas, como exige la normativa de protección al consumidor.
           </li>
           <li>Cumplir obligaciones legales, contables y tributarias.</li>
+          <li>Solo si lo aceptas: conocer cómo se usa la web (estadísticas) para mejorarla.</li>
         </ul>
+      ),
+    },
+    {
+      id: 'cookies',
+      title: 'Cookies y estadísticas',
+      body: (
+        <>
+          <p>
+            Usamos <strong>Google Analytics</strong> (de Google LLC) para contar visitas y entender cómo se usa la
+            tienda: qué páginas y productos se ven, qué se busca, qué se agrega al carrito, cuántos pedidos se envían por
+            WhatsApp y desde dónde llegan las visitas (por ejemplo, Google o Instagram). Con eso decidimos qué piezas
+            mostrar y qué mejorar.
+          </p>
+          <ul>
+            <li>
+              <strong>Solo con tu permiso.</strong> Google Analytics no se carga hasta que eliges «Aceptar» en el aviso
+              de cookies. Si eliges «Rechazar», no se carga.
+            </li>
+            <li>
+              <strong>Qué datos.</strong> Datos técnicos y de uso: páginas vistas, dispositivo, navegador, ciudad o país
+              aproximado y la web de origen. No recibe tu nombre, teléfono ni lo que escribes en el carrito o en el Libro
+              de Reclamaciones. No lo usamos para publicidad.
+            </li>
+            <li>
+              <strong>Cookies.</strong> Guarda en tu navegador las cookies <code>_ga</code> y <code>_ga_*</code> (hasta 2
+              años) para distinguir visitas. Tu elección se guarda en el navegador para no volver a preguntarte.
+            </li>
+            <li>
+              <strong>Dónde.</strong> Google puede tratar estos datos en servidores fuera del Perú, según su{' '}
+              <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+                política de privacidad
+              </a>
+              .
+            </li>
+            <li>
+              <strong>Cambiar de opinión.</strong> Puedes retirar o dar tu permiso cuando quieras con el enlace
+              «Preferencias de cookies» al pie de cada página; al rechazar, borramos las cookies de Analytics.
+            </li>
+          </ul>
+        </>
       ),
     },
     {
@@ -260,6 +305,9 @@ export function PrivacyPage() {
             <li>
               Con los servicios que usamos para comunicarnos contigo, como WhatsApp (Meta) o el correo electrónico, que
               pueden almacenar información fuera del Perú.
+            </li>
+            <li>
+              Con Google, si aceptas las cookies de estadísticas (Google Analytics), solo datos de uso anónimos.
             </li>
             <li>Con autoridades, cuando una ley o una orden lo exija (por ejemplo, el Indecopi o la SUNAT).</li>
           </ul>
@@ -342,7 +390,7 @@ export function PrivacyPage() {
   return (
     <LegalDoc
       title={['Política de', 'privacidad']}
-      updated={UPDATED}
+      updated="4 de diciembre de 2026"
       intro={<p>Qué datos personales recogemos, para qué los usamos y cómo puedes ejercer tus derechos.</p>}
       sections={sections}
     />

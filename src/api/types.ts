@@ -36,7 +36,14 @@ export interface ProductSummary {
   image_thumb_url: string | null
   category: CategoryRef | null
   tags: Tag[]
+  /** Unidades totales en las sucursales activas (0 = agotado). */
+  stock: number
   in_stock: boolean
+}
+
+/** Producto del ranking de más vendidos (`GET /products/top`). */
+export interface TopProduct extends ProductSummary {
+  units_sold: number
 }
 
 export interface ProductImage {
@@ -65,6 +72,10 @@ export interface Variation {
   currency: string
   image_url: string | null
   image_thumb_url: string | null
+  /** Texto propio de la variación; `null` = usa la descripción del producto. */
+  description: string | null
+  /** Unidades de esta variación en las sucursales activas. */
+  stock: number
   in_stock: boolean
   attributes: VariationAttribute[]
 }
@@ -98,6 +109,8 @@ export interface ProductFilters {
   price_min?: number
   price_max?: number
   sort?: ProductSort
+  /** `1`: solo con stock · `'first'`: todos, con los disponibles primero (respeta `sort` dentro de cada grupo) */
+  in_stock?: 1 | 'first'
   page?: number
   per_page?: number
 }

@@ -22,6 +22,7 @@ La configuración de la tienda vive en **`public/config.js`** (se copia a `dist/
 | `whatsappNumber` | Número para pedidos, formato `51987654321`. Vacío = los botones de WhatsApp se ocultan o llevan a Contacto |
 | `instagramUrl`, `facebookUrl`, `tiktokUrl` | Redes sociales. Vacío = el ícono se muestra sin enlace |
 | `legalName`, `ruc`, `address`, `email` | Datos legales del negocio (razón social, RUC, domicilio, correo de reclamos). **Obligatorios** para el Libro de Reclamaciones; también aparecen en las páginas legales y al pie |
+| `gaMeasurementId` | ID de Google Analytics 4 (`G-…`). Vacío = sin Analytics ni aviso de cookies. Solo mide en el dominio real y después de que la persona acepta las cookies (para probar en local: `?ga_test=1`) |
 
 Las variables `VITE_*` de `.env` sirven de respaldo al compilar. Estos datos son temporales hasta que exista `GET /api/store/info`.
 

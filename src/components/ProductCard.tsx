@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import type { ProductSummary } from '../api/types'
 import { cleanName, formatPriceRange } from '../lib/format'
-import { useCart } from '../store/cart'
+import { lowStockNote } from '../lib/stock'
+import { lineMax, useCart } from '../store/cart'
 import { CartIcon } from './Ornaments'
 import { ProductImage } from './ProductImage'
 
@@ -38,7 +39,11 @@ export function ProductCard({ product, eager = false }: CardProps) {
   const name = cleanName(product.name)
   const origin = product.tags[0]?.name
   const add = useCart((s) => s.add)
+  const inCart = useCart((s) => s.items.find((i) => i.key === String(product.id))?.quantity ?? 0)
   const [added, setAdded] = useState(false)
+  const lowNote = product.in_stock ? lowStockNote(product.stock) : null
+  // Ya están en el carrito todas las unidades que hay en tienda
+  const full = product.type === 'simple' && inCart >= lineMax({ maxQty: product.stock })
   const href = `/producto/${product.slug}`
   const photo = product.image_thumb_url ?? product.image_url
 
@@ -53,6 +58,7 @@ export function ProductCard({ product, eager = false }: CardProps) {
       price: product.price_range.min,
       currency: product.currency,
       imageUrl: photo,
+      maxQty: product.stock,
     })
     setAdded(true)
     setTimeout(() => setAdded(false), 2000)
@@ -72,6 +78,11 @@ export function ProductCard({ product, eager = false }: CardProps) {
         {!product.in_stock && (
           <span className="absolute top-2.5 left-2.5 rounded-full bg-ink/80 px-2.5 py-1 text-[0.75rem] font-medium text-white">
             Agotado
+          </span>
+        )}
+        {lowNote && (
+          <span className="absolute top-2.5 left-2.5 rounded-full bg-brand-700 px-2.5 py-1 text-[0.75rem] font-medium text-white">
+            {lowNote}
           </span>
         )}
       </Link>
@@ -105,6 +116,15 @@ export function ProductCard({ product, eager = false }: CardProps) {
               className={`${round} bg-ink text-white hover:translate-x-0.5 hover:bg-brand-600`}
             >
               <Arrow />
+            </Link>
+          ) : full && !added ? (
+            <Link
+              to="/carrito"
+              aria-label={`Ya tienes todas las unidades de ${name} en el carrito`}
+              title="Ya están todas en tu carrito"
+              className={`${round} bg-[#1f8a4c] text-white hover:bg-[#18703d]`}
+            >
+              <Check />
             </Link>
           ) : (
             <button

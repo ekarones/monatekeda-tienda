@@ -30,4 +30,9 @@ window.STORE_CONFIG = {
   // Correo que recibe los reclamos (y consultas sobre datos personales).
   // Vacío = el Libro de Reclamaciones se envía solo por WhatsApp o PDF (sin botón de correo).
   email: '',
+
+  // Google Analytics 4: ID de medición ("G-…"). Vacío = sin Analytics y sin aviso de cookies.
+  // Solo mide en el dominio real (no en la vista previa de GitHub Pages ni en pruebas locales)
+  // y solo después de que la persona acepte las cookies.
+  gaMeasurementId: 'G-CDKXJDMELZ',
 }

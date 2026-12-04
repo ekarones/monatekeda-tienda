@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useSmartSearch, type SearchSort } from '../api/search'
-import { useCategories, useInStockProducts, useProducts, useTags } from '../api/store'
+import { IN_STOCK_FIRST, useCategories, useInStockProducts, useProducts, useTags } from '../api/store'
 import type { Category, ProductFilters, ProductSort } from '../api/types'
 import { Pagination } from '../components/Pagination'
 import { ProductCard, ProductGrid, ProductGridSkeleton } from '../components/ProductCard'
 import { EmptyState, ErrorState } from '../components/States'
 import { usePageMeta } from '../lib/usePageMeta'
+import { track } from '../lib/analytics'
 
 const PER_PAGE = 24
 
@@ -190,7 +191,8 @@ export function ProductsPage() {
   // Agotados ocultos por defecto; ?agotados=1 los muestra
   const showSoldOut = params.get('agotados') === '1'
   const ready = !q && !(tagSlug && tags.isPending)
-  const allListing = useProducts(filters, ready && showSoldOut)
+  // Con agotados visibles, la API los manda al final (los disponibles siempre primero)
+  const allListing = useProducts({ ...filters, ...IN_STOCK_FIRST }, ready && showSoldOut)
   const inStockListing = useInStockProducts(filters, ready && !showSoldOut)
   const listing = showSoldOut ? allListing : inStockListing
   // Con texto de búsqueda: búsqueda inteligente (plurales, sinónimos, categorías, relevancia)
@@ -210,6 +212,15 @@ export function ProductsPage() {
     !showSoldOut,
   )
   const products = q ? search : listing
+
+  // Analytics: qué busca la gente y cuántos resultados encuentra (una vez por búsqueda)
+  const trackedSearch = useRef('')
+  const searchTotal = q && search.isSuccess && !search.isPlaceholderData ? search.data.meta.total : null
+  useEffect(() => {
+    if (searchTotal === null || trackedSearch.current === q) return
+    trackedSearch.current = q
+    track('search', { search_term: q.trim().toLowerCase(), results: searchTotal })
+  }, [q, searchTotal])
 
   const categoryPath = useMemo(
     () => (categoryId && categories.data ? findPath(categories.data, categoryId) : null),

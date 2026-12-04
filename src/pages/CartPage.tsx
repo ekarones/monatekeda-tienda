@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { WhatsAppGlyph } from '../components/HeroExtras'
 import { CartIcon } from '../components/Ornaments'
@@ -6,7 +6,8 @@ import { ProductImage } from '../components/ProductImage'
 import { config } from '../config'
 import { usePageMeta } from '../lib/usePageMeta'
 import { formatMoney } from '../lib/format'
-import { buildWhatsAppUrl, cartCount, cartTotal, useCart } from '../store/cart'
+import { buildWhatsAppUrl, cartCount, cartTotal, gaOrder, lineMax, useCart } from '../store/cart'
+import { track, trackOnce } from '../lib/analytics'
 
 const Arrow = ({ flip = false }: { flip?: boolean }) => (
   <svg viewBox="0 0 16 16" width={15} height={15} aria-hidden="true" className={flip ? 'rotate-180' : ''}>
@@ -18,6 +19,11 @@ export function CartPage() {
   usePageMeta('Carrito')
   const { items, setQuantity, remove, clear } = useCart()
   const [sent, setSent] = useState(false)
+
+  useEffect(() => {
+    const current = useCart.getState().items
+    if (current.length) trackOnce('carrito', 'view_cart', gaOrder(current))
+  }, [])
 
   // Después de enviar: confirmación con opción de vaciar el carrito
   if (sent) {
@@ -46,6 +52,7 @@ export function CartPage() {
             href={buildWhatsAppUrl(items)}
             target="_blank"
             rel="noopener noreferrer"
+            data-ga="skip"
             className="btn btn--pill btn--ghost px-5"
           >
             Abrir WhatsApp otra vez
@@ -152,7 +159,8 @@ export function CartPage() {
                         type="button"
                         className="h-10 w-10 rounded-full text-[1.125rem] text-ink-2 hover:text-brand-700 disabled:opacity-30"
                         onClick={() => setQuantity(item.key, item.quantity + 1)}
-                        disabled={item.quantity >= 99}
+                        disabled={item.quantity >= lineMax(item)}
+                        title={item.quantity >= lineMax(item) && item.maxQty ? `Solo hay ${lineMax(item)} en tienda` : undefined}
                         aria-label={`Aumentar ${item.name}`}
                       >
                         +
@@ -213,7 +221,12 @@ export function CartPage() {
                 href={buildWhatsAppUrl(items)}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-ga="skip"
                 onClick={() => {
+                  // Conversión principal: el pedido sale hacia WhatsApp
+                  const order = gaOrder(items)
+                  track('begin_checkout', order)
+                  track('generate_lead', { currency: order.currency, value: order.value, lead_source: 'carrito_whatsapp' })
                   setSent(true)
                   window.scrollTo({ top: 0 })
                 }}

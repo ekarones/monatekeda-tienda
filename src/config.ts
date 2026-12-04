@@ -18,6 +18,7 @@ interface RuntimeConfig {
   ruc?: string
   address?: string
   email?: string
+  gaMeasurementId?: string
 }
 
 /** Acepta "instagram.com/x" o "https://…"; vacío = sin enlace. */
@@ -58,6 +59,10 @@ export const config = {
     ruc: pick(runtime.ruc, env.VITE_RUC).replace(/\D/g, ''),
     address: pick(runtime.address, env.VITE_ADDRESS),
     email: pick(runtime.email, env.VITE_EMAIL),
+  },
+  analytics: {
+    /** ID de medición de Google Analytics 4 ("G-…"). Vacío = sin Analytics ni aviso de cookies. */
+    gaId: pick(runtime.gaMeasurementId, env.VITE_GA_ID).toUpperCase(),
   },
 }
 

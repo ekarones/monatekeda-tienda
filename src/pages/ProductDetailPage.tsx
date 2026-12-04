@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Markdown from 'react-markdown'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useProduct, useVariations } from '../api/store'
 import type { ProductDetail, Variation } from '../api/types'
+import { Lightbox } from '../components/Lightbox'
 import { ProductImage } from '../components/ProductImage'
 import { ErrorState, NotFound, Spinner } from '../components/States'
 import { usePageMeta } from '../lib/usePageMeta'
@@ -17,7 +18,9 @@ import {
   variantLabel,
   type Selection,
 } from '../lib/variations'
-import { useCart } from '../store/cart'
+import { stockLine } from '../lib/stock'
+import { trackOnce } from '../lib/analytics'
+import { lineMax, useCart } from '../store/cart'
 
 const Chevron = ({ dir }: { dir: 'left' | 'right' }) => (
   <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true">
@@ -52,6 +55,9 @@ function Gallery({ product, override }: { product: ProductDetail; override?: str
   const showOverride = Boolean(override) && override !== dismissed
   const main = showOverride ? override! : (ordered[active]?.url ?? null)
   const many = ordered.length > 1
+  const [viewer, setViewer] = useState(false)
+  // En el visor: la foto de la variación (si se está mostrando) seguida de la galería
+  const viewerImages = showOverride ? [override!, ...ordered.map((i) => i.url)] : ordered.map((i) => i.url)
 
   const go = (i: number) => {
     setActive((i + ordered.length) % ordered.length)
@@ -68,6 +74,29 @@ function Gallery({ product, override }: { product: ProductDetail; override?: str
           loading="eager"
           className="fade-in aspect-square w-full rounded-2xl"
         />
+        {main && (
+          <>
+            {/* Toda la foto abre el visor; el botón visible lo hace evidente */}
+            <button
+              type="button"
+              onClick={() => setViewer(true)}
+              tabIndex={-1}
+              aria-hidden="true"
+              className="absolute inset-0 cursor-zoom-in rounded-2xl"
+            />
+            <button
+              type="button"
+              onClick={() => setViewer(true)}
+              className="absolute top-3 right-3 flex h-10 items-center gap-1.5 rounded-full bg-surface/90 pr-3.5 pl-3 text-[0.8125rem] font-semibold text-ink shadow-[0_10px_22px_-14px_rgb(23_22_43/0.6)] backdrop-blur transition-colors hover:bg-brand-600 hover:text-white"
+            >
+              <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5" />
+              </svg>
+              Ampliar
+            </button>
+          </>
+        )}
         {many && (
           <>
             {(['left', 'right'] as const).map((dir) => (
@@ -91,6 +120,19 @@ function Gallery({ product, override }: { product: ProductDetail; override?: str
           </>
         )}
       </div>
+      {viewer && (
+        <Lightbox
+          images={viewerImages}
+          start={showOverride ? 0 : active}
+          alt={name}
+          onClose={(i) => {
+            setViewer(false)
+            // Deja en la ficha la foto de la galería que se estaba mirando
+            const at = showOverride ? i - 1 : i
+            if (at >= 0 && (showOverride || at !== active)) go(at)
+          }}
+        />
+      )}
       {many && (
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Fotos del producto">
           {ordered.map((img, i) => {
@@ -173,14 +215,41 @@ function ProductView({ product, preselect }: { product: ProductDetail; preselect
   const effectiveSelection = selection ?? initialSelection(list, groups, preselect)
   const variation = isVariable ? findVariation(list, groups, effectiveSelection) : undefined
 
-  const [qty, setQty] = useState(1)
+  const [rawQty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
   const add = useCart((s) => s.add)
+  const cartKey = variation ? `${product.id}:${variation.id}` : String(product.id)
+  const inCart = useCart((s) => s.items.find((i) => i.key === cartKey)?.quantity ?? 0)
 
   const name = cleanName(product.name)
+
+  // Analytics: producto visto (una vez por ficha)
+  useEffect(() => {
+    trackOnce(String(product.id), 'view_item', {
+      currency: product.currency,
+      value: product.price_range.min,
+      items: [
+        {
+          item_id: product.code,
+          item_name: cleanName(product.name),
+          item_category: product.category?.name,
+          price: product.price_range.min,
+        },
+      ],
+    })
+  }, [product])
+
   const inStock = isVariable ? (variation ? variation.in_stock : product.in_stock) : product.in_stock
   const needsSelection = isVariable && list.length > 0 && !variation
-  const canBuy = inStock && !needsSelection && !(isVariable && !variations.isSuccess)
+  // Tope por stock: el de la variación elegida o, sin elegir, el total del producto
+  const stock = variation?.stock ?? product.stock
+  const maxQty = lineMax({ maxQty: stock })
+  const left = Math.max(0, maxQty - inCart)
+  const qty = Math.max(1, Math.min(rawQty, left))
+  const allInCart = inStock && !needsSelection && left === 0
+  const canBuy = inStock && !needsSelection && !allInCart && !(isVariable && !variations.isSuccess)
+  // Descripción propia de la variación elegida; si no tiene, la del producto
+  const description = variation?.description ?? product.description
   const presentation = formatPresentation(product.unit_value, product.unit_of_measure)
 
   const handleAdd = () => {
@@ -196,6 +265,7 @@ function ProductView({ product, preselect }: { product: ProductDetail; preselect
         price,
         currency: variation?.currency ?? product.currency,
         imageUrl: variation?.image_thumb_url ?? product.image_thumb_url ?? product.image_url,
+        maxQty: stock,
       },
       qty,
     )
@@ -225,7 +295,7 @@ function ProductView({ product, preselect }: { product: ProductDetail; preselect
             : formatPriceRange(product.price_range, product.currency)}
         </p>
         <p className={`mt-1 text-sm font-medium ${inStock ? 'text-emerald-700' : 'text-stone-500'}`}>
-          {inStock ? 'Disponible' : 'Agotado'}
+          {!inStock ? 'Agotado' : stockLine(stock)}
         </p>
 
         {product.short_description && <p className="mt-4 text-stone-700">{product.short_description}</p>}
@@ -246,7 +316,7 @@ function ProductView({ product, preselect }: { product: ProductDetail; preselect
           <div className="flex items-center rounded-full border border-stone-300 bg-white">
             <button
               className="h-11 w-11 text-lg disabled:opacity-30"
-              onClick={() => setQty((q) => Math.max(1, q - 1))}
+              onClick={() => setQty(Math.max(1, qty - 1))}
               disabled={qty <= 1}
               aria-label="Disminuir cantidad"
             >
@@ -257,8 +327,8 @@ function ProductView({ product, preselect }: { product: ProductDetail; preselect
             </span>
             <button
               className="h-11 w-11 text-lg disabled:opacity-30"
-              onClick={() => setQty((q) => Math.min(99, q + 1))}
-              disabled={qty >= 99}
+              onClick={() => setQty(Math.min(left, qty + 1))}
+              disabled={qty >= left}
               aria-label="Aumentar cantidad"
             >
               +
@@ -269,7 +339,13 @@ function ProductView({ product, preselect }: { product: ProductDetail; preselect
             disabled={!canBuy}
             className="h-11 flex-1 rounded-full bg-brand-700 px-6 font-semibold text-white transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-stone-300"
           >
-            {!inStock ? 'Agotado' : needsSelection ? 'Elige una opción' : 'Agregar al carrito'}
+            {!inStock
+              ? 'Agotado'
+              : needsSelection
+                ? 'Elige una opción'
+                : allInCart
+                  ? 'Ya está todo en tu carrito'
+                  : 'Agregar al carrito'}
           </button>
         </div>
         {added && (
@@ -281,10 +357,10 @@ function ProductView({ product, preselect }: { product: ProductDetail; preselect
           </p>
         )}
 
-        {product.description && (
+        {description && (
           <div className="prose-store mt-8 border-t border-stone-200 pt-6">
             {/* react-markdown no renderiza HTML crudo por defecto: seguro ante XSS. */}
-            <Markdown>{product.description}</Markdown>
+            <Markdown>{description}</Markdown>
           </div>
         )}
 

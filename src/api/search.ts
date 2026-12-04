@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { apiTerms, categoryTokenMap, matchCategories, parseQuery, score, suggest, type Scored } from '../lib/search'
-import { storeApi, useCategories } from './store'
+import { ONLY_IN_STOCK, storeApi, useCategories } from './store'
 import type { Paginated, ProductFilters, ProductSort, ProductSummary } from './types'
 
 /** Páginas de 50 (el máximo de la API) que se piden por término: hasta 100 resultados cada uno. */
@@ -70,9 +70,11 @@ export function useSmartSearch(
         const hits = scope.category_id ? [] : matchCategories(tree, q).slice(0, MAX_CATEGORIES)
         const catTokens = categoryTokenMap(hits)
 
+        // Sin agotados, la API ya los filtra: las 2 páginas por término alcanzan para más piezas disponibles
+        const stock = hideSoldOut ? ONLY_IN_STOCK : {}
         const batches = await Promise.all([
-          ...apiTerms(q).map((term) => fetchAll({ ...scope, search: term }, signal)),
-          ...hits.map((h) => fetchAll({ ...scope, category_id: h.category.id, include_descendants: true }, signal)),
+          ...apiTerms(q).map((term) => fetchAll({ ...scope, ...stock, search: term }, signal)),
+          ...hits.map((h) => fetchAll({ ...scope, ...stock, category_id: h.category.id, include_descendants: true }, signal)),
         ])
         const unique = new Map<number, ProductSummary>()
         batches.flat().forEach((p) => unique.set(p.id, p))
@@ -84,6 +86,8 @@ export function useSmartSearch(
         const list: Scored[] = full.length ? full : scored
 
         const ordered = [...list].sort((a, b) => {
+          // Agotados siempre al final (cuando se muestran)
+          if (a.product.in_stock !== b.product.in_stock) return a.product.in_stock ? -1 : 1
           if (sort === 'price_asc') return byPrice(a.product) - byPrice(b.product)
           if (sort === 'price_desc') return byPrice(b.product) - byPrice(a.product)
           if (sort === 'name_asc') return a.product.name.localeCompare(b.product.name, 'es')

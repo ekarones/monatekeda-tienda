@@ -10,6 +10,8 @@ import { SocialLinks, WhatsAppGlyph } from './HeroExtras'
 import { CartIcon, CategoryIcon, SearchIcon } from './Ornaments'
 import { StoreUnavailable } from './States'
 import { WhatsAppFab } from './WhatsAppFab'
+import { ConsentBanner } from './ConsentBanner'
+import { analyticsEnabled, openConsent, pageView, trackOutboundClicks } from '../lib/analytics'
 
 const YEAR = new Date().getFullYear()
 
@@ -576,6 +578,15 @@ function Footer() {
             © {YEAR} {config.legal.name || config.storeName}
             {config.legal.ruc && <> · RUC {config.legal.ruc}</>}. Precios en soles.
           </span>
+          {analyticsEnabled && (
+            <button
+              type="button"
+              onClick={openConsent}
+              className="-my-2 self-start py-2 text-left underline-offset-2 transition-colors hover:text-brand-700 hover:underline sm:mr-auto sm:ml-6 sm:self-auto"
+            >
+              Preferencias de cookies
+            </button>
+          )}
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -604,7 +615,7 @@ export function Layout() {
   const categories = useCategories()
   const [params] = useSearchParams()
   const q = params.get('q') ?? ''
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   // El panel queda abierto solo en la página donde se abrió: navegar lo cierra solo
   const [searchAt, setSearchAt] = useState<string | null>(null)
   const searching = searchAt === pathname
@@ -614,6 +625,14 @@ export function Layout() {
   // Al bajar o al pasar el mouse se vuelve blanca y el logo recupera su color.
   const [hovered, setHovered] = useState(false)
   const onRed = pathname === '/' && !scrolled && !hovered
+
+  // Analytics: una visita por página (la tienda no recarga al navegar). Breve espera para que la página
+  // ponga su título; los clics en WhatsApp, "Cómo llegar" y redes se registran desde aquí también.
+  useEffect(() => {
+    const t = setTimeout(pageView, 700)
+    return () => clearTimeout(t)
+  }, [pathname, search])
+  useEffect(() => trackOutboundClicks(), [])
 
   if (categories.error instanceof ApiError && categories.error.isStoreUnavailable) {
     return <StoreUnavailable />
@@ -692,6 +711,7 @@ export function Layout() {
 
       <Footer />
       <WhatsAppFab />
+      <ConsentBanner />
       <ScrollRestoration />
     </div>
   )

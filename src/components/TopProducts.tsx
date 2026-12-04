@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { useAvailablePool } from '../api/store'
+import { useAvailablePool, useTopSellers } from '../api/store'
 import type { ProductSummary } from '../api/types'
 import { cleanName, formatPriceRange } from '../lib/format'
 import { useCart } from '../store/cart'
@@ -16,32 +16,33 @@ const EXCLUDED = /prueba|patagonia|cartier|gucci|louis|tiffany|pandora|swarovski
 const EXCLUDED_CATEGORY = /llaver|im[aá]n|peruaniz|amulet|souvenir|posa|\btela\b|disfra|polos?\b|gorras/i
 
 /**
- * Fuente de los "Top productos".
- * TEMPORAL: mientras no exista un endpoint de ranking en la API, toma del catálogo disponible (sin agotados,
- * misma caché que el catálogo) las piezas con foto de mayor precio. Cuando la API lo tenga, reemplazar esta
- * función por su consulta.
+ * Fuente de los "Top productos": primero los más vendidos de verdad (`/products/top`, últimos 90 días,
+ * ya sin agotados ni privados); si son menos de TOP, se completa con las piezas disponibles con foto
+ * de mayor precio. Si el ranking falla, se muestra igual la selección de respaldo.
  */
 function useTopProducts() {
   const pool = useAvailablePool()
+  const sellers = useTopSellers(TOP, 90)
   const data = useMemo(() => {
-    if (!pool.data) return undefined
+    if (!pool.data || sellers.isPending) return undefined
     const seen = new Set<string>()
-    return [...pool.data]
-      .sort((a, b) => b.price_range.min - a.price_range.min)
-      .filter((p) => {
-        const key = cleanName(p.name).toLowerCase()
-        const ok =
-          Boolean(p.image_thumb_url || p.image_url) &&
-          !SKU_LIKE.test(p.name) &&
-          !EXCLUDED.test(p.name) &&
-          !EXCLUDED_CATEGORY.test(p.category?.name ?? '') &&
-          !seen.has(key)
-        if (ok) seen.add(key)
-        return ok
-      })
-      .slice(0, TOP)
-  }, [pool.data])
-  return { data, isPending: pool.isPending, isError: pool.isError }
+    const keep = (p: ProductSummary, strict: boolean) => {
+      const key = cleanName(p.name).toLowerCase()
+      const ok =
+        p.in_stock &&
+        Boolean(p.image_thumb_url || p.image_url) &&
+        !seen.has(key) &&
+        // Las ventas reales entran tal cual; el respaldo se filtra para que luzca como vitrina
+        (!strict ||
+          (!SKU_LIKE.test(p.name) && !EXCLUDED.test(p.name) && !EXCLUDED_CATEGORY.test(p.category?.name ?? '')))
+      if (ok) seen.add(key)
+      return ok
+    }
+    const best = (sellers.data ?? []).filter((p) => keep(p, false))
+    const fill = [...pool.data].sort((a, b) => b.price_range.min - a.price_range.min).filter((p) => keep(p, true))
+    return [...best, ...fill].slice(0, TOP)
+  }, [pool.data, sellers.data, sellers.isPending])
+  return { data, isPending: pool.isPending || sellers.isPending, isError: pool.isError }
 }
 
 function Arrow({ size = 14 }: { size?: number }) {
