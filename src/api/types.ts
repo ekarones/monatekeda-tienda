@@ -51,6 +51,7 @@ export interface ProductImage {
   url: string
   thumb_url: string | null
   is_featured: boolean
+  sort_order?: number
 }
 
 export interface ProductDetail extends ProductSummary {
@@ -74,6 +75,8 @@ export interface Variation {
   image_thumb_url: string | null
   /** Texto propio de la variación; `null` = usa la descripción del producto. */
   description: string | null
+  /** Galería de la variación (destacada + sort_order). `[]` si no tiene fotos propias. */
+  images?: ProductImage[]
   /** Unidades de esta variación en las sucursales activas. */
   stock: number
   in_stock: boolean

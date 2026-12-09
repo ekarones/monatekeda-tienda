@@ -3,7 +3,7 @@ import Markdown from 'react-markdown'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useProduct, useVariations } from '../api/store'
-import type { ProductDetail, Variation } from '../api/types'
+import type { ProductDetail, ProductImage as ProductImageT, Variation } from '../api/types'
 import { Lightbox } from '../components/Lightbox'
 import { ProductImage } from '../components/ProductImage'
 import { ErrorState, NotFound, Spinner } from '../components/States'
@@ -39,30 +39,34 @@ const Chevron = ({ dir }: { dir: 'left' | 'right' }) => (
  * Galería de la ficha (producto simple o padre): foto grande, flechas y contador, y miniaturas.
  * Si la variación elegida tiene su propia foto, se muestra esa; al tocar una miniatura se vuelve a la galería.
  */
-function Gallery({ product, override }: { product: ProductDetail; override?: string | null }) {
-  const images = product.images.length
-    ? product.images
-    : product.image_url
-      ? [{ id: 0, url: product.image_url, thumb_url: product.image_thumb_url, is_featured: true }]
-      : []
-  // La API ya manda la galería ordenada (is_featured primero, luego sort_order). El orden estable
-  // solo asegura que la principal quede primera si algún día no viniera así.
-  const ordered = [...images].sort((a, b) => Number(b.is_featured) - Number(a.is_featured))
+/** Fotos del producto: galería, o la foto única si no tiene galería. */
+function productImages(product: ProductDetail): ProductImageT[] {
+  if (product.images.length) return product.images
+  return product.image_url
+    ? [{ id: 0, url: product.image_url, thumb_url: product.image_thumb_url, is_featured: true }]
+    : []
+}
+
+/** Fotos de la variación: su galería, o su foto única (clientes viejos de la API). */
+function variationImages(v: Variation | undefined): ProductImageT[] {
+  if (!v) return []
+  if (v.images?.length) return v.images
+  return v.image_url ? [{ id: -v.id, url: v.image_url, thumb_url: v.image_thumb_url, is_featured: true }] : []
+}
+
+/** La destacada primero; el resto en el orden de la API (sort_order). */
+const featuredFirst = (list: ProductImageT[]) =>
+  [...list].sort((a, b) => Number(b.is_featured) - Number(a.is_featured))
+
+function Gallery({ images, name }: { images: ProductImageT[]; name: string }) {
+  const ordered = images
   const [active, setActive] = useState(0)
-  // Foto de variación que la persona ya dejó atrás tocando la galería
-  const [dismissed, setDismissed] = useState<string | null>(null)
-  const name = cleanName(product.name)
-  const showOverride = Boolean(override) && override !== dismissed
-  const main = showOverride ? override! : (ordered[active]?.url ?? null)
+  const main = ordered[active]?.url ?? null
   const many = ordered.length > 1
   const [viewer, setViewer] = useState(false)
-  // En el visor: la foto de la variación (si se está mostrando) seguida de la galería
-  const viewerImages = showOverride ? [override!, ...ordered.map((i) => i.url)] : ordered.map((i) => i.url)
+  const viewerImages = ordered.map((i) => i.url)
 
-  const go = (i: number) => {
-    setActive((i + ordered.length) % ordered.length)
-    setDismissed(override ?? null)
-  }
+  const go = (i: number) => setActive((i + ordered.length) % ordered.length)
 
   return (
     <div>
@@ -70,7 +74,7 @@ function Gallery({ product, override }: { product: ProductDetail; override?: str
         <ProductImage
           key={main ?? 'vacia'}
           src={main}
-          alt={many && !showOverride ? `${name}, foto ${active + 1} de ${ordered.length}` : name}
+          alt={many ? `${name}, foto ${active + 1} de ${ordered.length}` : name}
           loading="eager"
           className="fade-in aspect-square w-full rounded-2xl"
         />
@@ -103,7 +107,7 @@ function Gallery({ product, override }: { product: ProductDetail; override?: str
               <button
                 key={dir}
                 type="button"
-                onClick={() => go(showOverride ? active : active + (dir === 'left' ? -1 : 1))}
+                onClick={() => go(active + (dir === 'left' ? -1 : 1))}
                 aria-label={dir === 'left' ? 'Foto anterior' : 'Foto siguiente'}
                 className={`absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-ink shadow-[0_10px_22px_-14px_rgb(23_22_43/0.6)] backdrop-blur transition-[opacity,background-color,color] hover:bg-brand-600 hover:text-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 ${
                   dir === 'left' ? 'left-3' : 'right-3'
@@ -112,31 +116,28 @@ function Gallery({ product, override }: { product: ProductDetail; override?: str
                 <Chevron dir={dir} />
               </button>
             ))}
-            {!showOverride && (
-              <span className="tnum absolute right-3 bottom-3 rounded-full bg-ink/75 px-2.5 py-1 text-[0.75rem] font-medium text-white">
-                {active + 1} / {ordered.length}
-              </span>
-            )}
+            <span className="tnum absolute right-3 bottom-3 rounded-full bg-ink/75 px-2.5 py-1 text-[0.75rem] font-medium text-white">
+              {active + 1} / {ordered.length}
+            </span>
           </>
         )}
       </div>
       {viewer && (
         <Lightbox
           images={viewerImages}
-          start={showOverride ? 0 : active}
+          start={active}
           alt={name}
           onClose={(i) => {
             setViewer(false)
             // Deja en la ficha la foto de la galería que se estaba mirando
-            const at = showOverride ? i - 1 : i
-            if (at >= 0 && (showOverride || at !== active)) go(at)
+            if (i !== active) go(i)
           }}
         />
       )}
       {many && (
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Fotos del producto">
           {ordered.map((img, i) => {
-            const current = i === active && !showOverride
+            const current = i === active
             return (
               <button
                 key={img.id}
@@ -223,6 +224,13 @@ function ProductView({ product, preselect }: { product: ProductDetail; preselect
 
   const name = cleanName(product.name)
 
+  // Galería: con una variación elegida, primero sus fotos y después las del producto (sin repetir)
+  const ownImages = useMemo(() => featuredFirst(variationImages(variation)), [variation])
+  const gallery = useMemo(() => {
+    const seen = new Set(ownImages.map((i) => i.url))
+    return [...ownImages, ...featuredFirst(productImages(product)).filter((i) => !seen.has(i.url))]
+  }, [ownImages, product])
+
   // Analytics: producto visto (una vez por ficha)
   useEffect(() => {
     trackOnce(String(product.id), 'view_item', {
@@ -275,7 +283,8 @@ function ProductView({ product, preselect }: { product: ProductDetail; preselect
 
   return (
     <div className="grid gap-8 md:grid-cols-2">
-      <Gallery product={product} override={variation?.image_url} />
+      {/* key: al cambiar de variación la galería vuelve a su primera foto */}
+      <Gallery key={ownImages.length ? `v${variation!.id}` : 'producto'} images={gallery} name={name} />
 
       <div>
         {product.category && (
