@@ -6,6 +6,8 @@ import { lowStockNote } from '../lib/stock'
 import { lineMax, useCart } from '../store/cart'
 import { CartIcon } from './Ornaments'
 import { ProductImage } from './ProductImage'
+import { ShareButton } from './ShareButton'
+import { toShare } from '../lib/share'
 
 interface CardProps {
   product: ProductSummary
@@ -66,6 +68,7 @@ export function ProductCard({ product, eager = false }: CardProps) {
 
   return (
     <article className="group flex w-full flex-col rounded-[1.25rem] bg-surface p-2 shadow-[0_16px_34px_-26px_rgb(23_22_43/0.45)] transition-[transform,box-shadow] duration-500 ease-out-expo hover:-translate-y-1 hover:shadow-[0_26px_44px_-24px_rgb(23_22_43/0.5)]">
+      <div className="relative">
       <Link to={href} className="relative block overflow-hidden rounded-[0.875rem] bg-sunk" tabIndex={-1} aria-hidden="true">
         <ProductImage
           src={photo}
@@ -86,6 +89,9 @@ export function ProductCard({ product, eager = false }: CardProps) {
           </span>
         )}
       </Link>
+      {/* Abajo a la derecha: arriba van los avisos de stock */}
+      <ShareButton product={toShare(product)} className="absolute right-2 bottom-2" />
+      </div>
 
       <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1.5 sm:px-2 sm:pb-2">
         <p className="truncate text-[0.75rem] text-ink-3">

@@ -16,6 +16,8 @@ import { StepBand, StepDiamondField, StepHem } from '../components/Andean'
 import { CategoryIcon } from '../components/Ornaments'
 import { PlateSkeleton, ProductCard } from '../components/ProductCard'
 import { ProductImage } from '../components/ProductImage'
+import { ShareButton } from '../components/ShareButton'
+import { toShare } from '../lib/share'
 import { HeroStats, SocialLinks } from '../components/HeroExtras'
 import { ErrorState } from '../components/States'
 import { TopProducts } from '../components/TopProducts'
@@ -250,10 +252,10 @@ function PickCard({ product, wait, step = 0 }: { product: ProductSummary; wait: 
       // Escalera (escritorio): cada fila se corre un escalón a la derecha
       style={{ ...delay(wait), marginLeft: `${step}rem` }}
     >
-      <Link
-        to={`/producto/${product.slug}`}
-        className="group flex items-center gap-3.5 rounded-[1.25rem] bg-surface p-2 pr-3 shadow-[0_22px_40px_-22px_rgb(60_8_2/0.7)] transition-[transform,box-shadow] duration-500 ease-out-expo hover:-translate-y-1 hover:shadow-[0_30px_50px_-22px_rgb(60_8_2/0.8)]"
+      <div
+        className="group flex items-center gap-1 rounded-[1.25rem] bg-surface p-2 shadow-[0_22px_40px_-22px_rgb(60_8_2/0.7)] transition-[transform,box-shadow] duration-500 ease-out-expo hover:-translate-y-1 hover:shadow-[0_30px_50px_-22px_rgb(60_8_2/0.8)]"
       >
+      <Link to={`/producto/${product.slug}`} className="flex min-w-0 flex-1 items-center gap-3.5 rounded-[0.875rem]">
         <span className="block h-16 w-16 shrink-0 overflow-hidden rounded-[0.875rem] bg-sunk">
           <ProductImage
             src={product.image_thumb_url ?? product.image_url}
@@ -278,6 +280,8 @@ function PickCard({ product, wait, step = 0 }: { product: ProductSummary; wait: 
           </span>
         </span>
       </Link>
+      <ShareButton product={toShare(product)} look="row" />
+      </div>
     </li>
   )
 }

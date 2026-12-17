@@ -6,6 +6,8 @@ import { useProduct, useVariations } from '../api/store'
 import type { ProductDetail, ProductImage as ProductImageT, Variation } from '../api/types'
 import { Lightbox } from '../components/Lightbox'
 import { ProductImage } from '../components/ProductImage'
+import { ShareButton } from '../components/ShareButton'
+import { toShare } from '../lib/share'
 import { ErrorState, NotFound, Spinner } from '../components/States'
 import { usePageMeta } from '../lib/usePageMeta'
 import { cleanName, formatPresentation, formatPrice, formatPriceRange } from '../lib/format'
@@ -357,6 +359,21 @@ function ProductView({ product, preselect }: { product: ProductDetail; preselect
                   : 'Agregar al carrito'}
           </button>
         </div>
+        {/* Con una variación elegida, el enlace abre la ficha con esa misma opción */}
+        <ShareButton
+          look="label"
+          className="mt-4"
+          product={
+            variation
+              ? {
+                  ...toShare(product),
+                  code: variation.code,
+                  price: variation.final_price > 0 ? formatPrice(variation.final_price, variation.currency) : '',
+                  variation: { id: variation.id, label: variantLabel(variation) },
+                }
+              : toShare(product)
+          }
+        />
         {added && (
           <p className="mt-3 text-sm text-emerald-700" role="status">
             Agregado al carrito.{' '}

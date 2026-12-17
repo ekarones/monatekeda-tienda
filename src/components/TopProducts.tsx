@@ -8,6 +8,8 @@ import { useReveal } from '../lib/useReveal'
 import { StepBand } from './Andean'
 import { CartIcon } from './Ornaments'
 import { ProductImage } from './ProductImage'
+import { ShareButton } from './ShareButton'
+import { toShare } from '../lib/share'
 
 const TOP = 10
 /** Nombres que son códigos de inventario: no van en la portada. */
@@ -90,6 +92,7 @@ function BuyButton({ product, large = false }: { product: ProductSummary; large?
           price: product.price_range.min,
           currency: product.currency,
           imageUrl: product.image_thumb_url ?? product.image_url,
+          maxQty: product.stock,
         })
         setAdded(true)
         setTimeout(() => setAdded(false), 2000)
@@ -127,6 +130,7 @@ function FeatureCard({ product }: { product: ProductSummary }) {
         </p>
         <StepBand className="mt-3 w-28 text-white/80" height={10} />
       </div>
+      <ShareButton product={toShare(product)} className="absolute top-5 right-5 sm:top-7 sm:right-7" />
       <div className="flex flex-wrap items-end justify-between gap-4 p-5 text-white sm:p-7">
         <div className="min-w-0">
           {product.category && <p className="text-[0.875rem] text-white/75">{product.category.name}</p>}
@@ -149,10 +153,8 @@ function RankRow({ product, rank, wait }: { product: ProductSummary; rank: numbe
   return (
     <li style={{ '--d': `${wait}ms` } as React.CSSProperties}>
       {rank > 2 && <StepBand className="mx-3 my-1 w-[calc(100%-1.5rem)] text-ink/10" height={8} />}
-      <Link
-        to={`/producto/${product.slug}`}
-        className="group flex items-center gap-3 rounded-[1.25rem] p-2 pr-3 transition-[background-color,box-shadow] duration-300 hover:bg-surface hover:shadow-[0_16px_34px_-26px_rgb(23_22_43/0.45)] sm:gap-4 sm:pr-4"
-      >
+      <div className="group flex items-center gap-1 rounded-[1.25rem] p-2 transition-[background-color,box-shadow] duration-300 hover:bg-surface hover:shadow-[0_16px_34px_-26px_rgb(23_22_43/0.45)] sm:gap-2 sm:pr-3">
+      <Link to={`/producto/${product.slug}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-[1rem] sm:gap-4">
         <span className="tnum w-11 shrink-0 text-center text-[1.75rem] leading-none font-light tracking-[-0.04em] text-brand-muted transition-colors group-hover:font-bold group-hover:text-brand-700 sm:w-14 sm:text-[2.25rem]">
           <span className="sr-only">Puesto </span>
           {pad(rank)}
@@ -172,10 +174,12 @@ function RankRow({ product, rank, wait }: { product: ProductSummary; rank: numbe
         <span className="tnum hidden shrink-0 text-[1rem] font-semibold text-brand-700 sm:block">
           {formatPriceRange(product.price_range, product.currency)}
         </span>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink-2 transition-colors duration-300 group-hover:bg-brand-600 group-hover:text-white">
+        <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink-2 transition-colors duration-300 group-hover:bg-brand-600 group-hover:text-white sm:flex">
           <Arrow />
         </span>
       </Link>
+      <ShareButton product={toShare(product)} look="row" />
+      </div>
     </li>
   )
 }

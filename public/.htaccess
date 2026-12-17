@@ -6,6 +6,12 @@ Options -MultiViews -Indexes
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # Vista previa al compartir un producto: SOLO los robots de WhatsApp, Facebook, etc.
+  # reciben compartir.php (foto y nombre de la pieza). Las personas y Google, la tienda.
+  RewriteCond %{HTTP_USER_AGENT} (^WhatsApp/|facebookexternalhit|Facebot|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|Pinterestbot|SkypeUriPreview) [NC]
+  RewriteRule ^producto/([A-Za-z0-9._-]+)/?$ /compartir.php?slug=$1 [QSA,L]
+
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
